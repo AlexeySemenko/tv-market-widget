@@ -1,84 +1,81 @@
 # Market Panel for Projectivy
 
-Небольшая полупрозрачная панель с графиком акции на главном экране
+A small, translucent stock chart panel for the home screen of
 [Projectivy Launcher](https://play.google.com/store/apps/details?id=com.spocky.projengmenu)
-для Android TV / Google TV. Это не встроенный виджет Projectivy: приложение
-создаёт отдельное окно поверх лаунчера и скрывает его при открытии другого
-приложения.
+on Android TV / Google TV. This is not a built-in Projectivy widget: the app
+creates a separate window over the launcher and hides it when another app opens.
 
-![Market Panel на главном экране Projectivy](docs/screenshot.png)
+![Market Panel on the Projectivy home screen](docs/screenshot.png)
 
-## Возможности
+## Features
 
-- Один график TradingView в левом верхнем углу; панель не перехватывает пульт.
-- Список тикеров в настройках, например `NASDAQ:NVDA;NASDAQ:AAPL;NYSE:KO`.
-  Несколько инструментов автоматически сменяются с заданным интервалом:
-  по умолчанию 20 секунд.
-- Включение и выключение в приложении Market Panel. Если панель включена,
-  приложение также пытается восстановить её после перезагрузки.
-- Сообщение об отсутствии сети или ошибке загрузки виджета.
+- One TradingView chart in the upper-left corner; the panel does not intercept remote control input.
+- A configurable list of tickers, for example `NASDAQ:NVDA;NASDAQ:AAPL;NYSE:KO`.
+  Multiple instruments rotate automatically at a configurable interval,
+  defaulting to 20 seconds.
+- Enable or disable the panel in the Market Panel app. When enabled, the app
+  also attempts to restore the panel after a reboot.
+- A message when the network is unavailable or the widget fails to load.
 
-TradingView предоставляет котировки акций в виджетах **с задержкой**.
-Не все инструменты доступны для встраивания: некоторые, включая индекс S&P 500
-`SP:SPX`, TradingView может не разрешать отображать вне своего сайта.
-Используйте код биржи, чтобы избежать неоднозначности. Подробнее:
-[данные TradingView Widgets](https://www.tradingview.com/widget-docs/faq/data/).
+TradingView provides **delayed** stock quotes in its widgets.
+Not all instruments are available for embedding: TradingView may not allow
+some, including the S&P 500 index `SP:SPX`, to be displayed outside its website.
+Use exchange-qualified symbols to avoid ambiguity. See
+[TradingView Widgets data](https://www.tradingview.com/widget-docs/faq/data/).
 
-Время «Page loaded» — время загрузки страницы, **не** время последней котировки.
-Виджет не предоставляет приложению надёжного способа проверить свежесть данных.
-Панель не предназначена для принятия инвестиционных решений.
+“Page loaded” is the page load time, **not** the time of the latest quote.
+The widget does not provide the app with a reliable way to check data freshness.
+The panel is not intended for investment decisions.
 
-## Требования и установка
+## Requirements and installation
 
-- Android TV / Google TV с Android System WebView.
-- Projectivy Launcher: проверено на Google TV Streamer с Android 14 и
-  Projectivy 4.74. Приложение распознаёт конкретную activity главного экрана
-  Projectivy; другие версии лаунчера не гарантированно совместимы.
-- Интернет для загрузки графика. Ключ API не требуется.
+- Android TV / Google TV with Android System WebView.
+- Projectivy Launcher: tested on Google TV Streamer with Android 14 and
+  Projectivy 4.74. The app identifies a specific Projectivy home-screen
+  activity; compatibility with other launcher versions is not guaranteed.
+- Internet access to load the chart. No API key is required.
 
-Соберите APK по инструкции ниже и установите его через ADB:
+Build the APK using the instructions below and install it via ADB:
 
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Для беспроводного ADB сначала подключите и выберите своё устройство; при
-нескольких устройствах используйте `adb -s SERIAL install -r ...`. Debug APK
-подписан локальным debug-ключом: APK, собранный на другом компьютере другим
-ключом, может не установиться поверх существующего.
+For wireless ADB, connect and select your device first; if multiple devices
+are connected, use `adb -s SERIAL install -r ...`. The debug APK is signed with
+a local debug key: an APK built on another computer with a different key may
+not install over the existing app.
 
-## Настройка с пульта
+## Configuration with a remote
 
-1. Откройте приложение **Market Panel** из списка приложений.
-2. Разрешите отображение поверх окон и доступ к статистике использования.
-3. Введите тикеры через `;`, задайте интервал в секундах (целое число от 1)
-   и выберите **Save settings**.
-4. Выберите **Enable panel** и вернитесь на главный экран Projectivy.
+1. Open **Market Panel** from the app list.
+2. Grant permission to display over other apps and access usage statistics.
+3. Enter tickers separated by `;`, set the interval in seconds (an integer of
+   at least 1), and select **Save settings**.
+4. Select **Enable panel** and return to the Projectivy home screen.
 
-Чтобы остановить приложение, откройте Market Panel и выберите
-**Disable panel**. Тикеры можно изменить в любой момент; чтобы снова
-включить остановленную панель, выберите **Enable panel**.
+To stop the panel, open Market Panel and select **Disable panel**. You can
+change tickers at any time; select **Enable panel** to turn the panel back on.
 
-## Разрешения и ограничения
+## Permissions and limitations
 
-Доступ к статистике использования применяется локально для определения
-активного экрана, а разрешение поверх окон — для отображения панели.
-Приложение не запрашивает доступ к специальным возможностям. События активности
-Android доставляются асинхронно: при переключении приложений панель может
-исчезать с небольшой задержкой. Она скрывается при заблокированном или
-выключенном экране. Android может ограничить запуск фонового сервиса; если после
-перезагрузки панель не появилась, включите её в настройках приложения.
+Usage access is used locally to identify the active screen, and the display
+over other apps permission is used to show the panel. The app does not request
+accessibility access. Android delivers activity events asynchronously, so the
+panel may take a short time to disappear when switching apps. It is hidden when
+the screen is locked or turned off. Android may restrict background service
+startup; if the panel does not appear after a reboot, enable it in the app.
 
-График загружается в WebView непосредственно с TradingView. По
-[документации TradingView](https://www.tradingview.com/widget-docs/faq/general/),
-провайдер получает IP-адрес, тип виджета, тикер и URL страницы. Приложение
-не отправляет историю использования приложений в TradingView.
+The chart loads directly from TradingView in a WebView. According to the
+[TradingView documentation](https://www.tradingview.com/widget-docs/faq/general/),
+the provider receives the IP address, widget type, ticker, and page URL. The app
+does not send app usage history to TradingView.
 
-## Сборка из исходников
+## Building from source
 
-Нужны JDK 17 и Android SDK с платформой API 35. Для установки Android SDK
-укажите `ANDROID_HOME` либо создайте локальный `local.properties` с `sdk.dir`.
-Gradle Wrapper скачает Gradle 8.9 и проверит SHA-256 дистрибутива.
+You need JDK 17 and the Android SDK with the API 35 platform. Set `ANDROID_HOME`
+to your Android SDK location, or create a local `local.properties` with `sdk.dir`.
+The Gradle Wrapper downloads Gradle 8.9 and verifies the distribution's SHA-256.
 
 ```sh
 ./gradlew assembleDebug
@@ -90,12 +87,12 @@ Windows:
 gradlew.bat assembleDebug
 ```
 
-Результат: `app/build/outputs/apk/debug/app-debug.apk`.
+Output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Как это работает
+## How it works
 
-`SettingsActivity` хранит настройки и проверяет разрешения. `PanelService`
-работает как foreground service, отслеживает события активностей Android и
-показывает нефокусируемое overlay-окно только для главной activity Projectivy.
-`BootReceiver` пытается запустить включённую панель после загрузки устройства.
-График — официальный встраиваемый виджет TradingView в `WebView`.
+`SettingsActivity` stores settings and checks permissions. `PanelService` runs
+as a foreground service, monitors Android activity events, and displays a
+non-focusable overlay window only for the Projectivy home activity.
+`BootReceiver` attempts to start the enabled panel after the device boots.
+The chart is the official embedded TradingView widget in a `WebView`.
