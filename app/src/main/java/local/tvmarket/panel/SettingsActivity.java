@@ -1,10 +1,12 @@
 package local.tvmarket.panel;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
@@ -12,6 +14,7 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 public class SettingsActivity extends Activity {
@@ -21,8 +24,40 @@ public class SettingsActivity extends Activity {
 
     static boolean hasUsageAccess(Context context) {
         AppOpsManager ops = (AppOpsManager) context.getSystemService(APP_OPS_SERVICE);
-        return ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
-                android.os.Process.myUid(), context.getPackageName()) == AppOpsManager.MODE_ALLOWED;
+        int mode;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            mode = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    android.os.Process.myUid(), context.getPackageName());
+        } else {
+            mode = ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    android.os.Process.myUid(), context.getPackageName());
+        }
+        return mode == AppOpsManager.MODE_ALLOWED;
+    }
+
+    static boolean hasUsageConsent(Context context) {
+        return context.getSharedPreferences("panel", MODE_PRIVATE).getBoolean("usageConsent", false);
+    }
+
+    private void requestUsageConsent(Runnable onConsent) {
+        new AlertDialog.Builder(this)
+                .setTitle("Usage access")
+                .setMessage("Market Panel accesses app activity events in the background, even when "
+                        + "its settings are closed, to detect when the Projectivy home screen is active "
+                        + "and hide the panel over other apps. These events are processed on this device "
+                        + "and are not sent to TradingView or another server.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Agree", (dialog, which) -> {
+                    getSharedPreferences("panel", MODE_PRIVATE).edit().putBoolean("usageConsent", true).apply();
+                    onConsent.run();
+                })
+                .show();
+    }
+
+    private void enablePanel() {
+        getSharedPreferences("panel", MODE_PRIVATE).edit().putBoolean("enabled", true).apply();
+        startForegroundService(new Intent(this, PanelService.class));
+        finish();
     }
 
     @Override public void onCreate(Bundle state) {
@@ -101,23 +136,29 @@ public class SettingsActivity extends Activity {
                     Uri.parse("package:" + getPackageName()));
             startActivity(intent);
         });
-        addButton(root, "Allow usage access", () ->
-                startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
+        addButton(root, "Allow usage access", () -> requestUsageConsent(() ->
+                startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))));
         addButton(root, "Enable panel", () -> {
             if (!Settings.canDrawOverlays(this) || !hasUsageAccess(this)) {
                 status.setText("Grant both permissions first.");
                 return;
             }
-            getSharedPreferences("panel", MODE_PRIVATE).edit().putBoolean("enabled", true).apply();
-            startForegroundService(new Intent(this, PanelService.class));
-            finish();
+            if (!hasUsageConsent(this)) {
+                requestUsageConsent(this::enablePanel);
+            } else {
+                enablePanel();
+            }
         });
         addButton(root, "Disable panel", () -> {
             getSharedPreferences("panel", MODE_PRIVATE).edit().putBoolean("enabled", false).apply();
             stopService(new Intent(this, PanelService.class));
             status.setText("Panel disabled.");
         });
-        setContentView(root);
+        addButton(root, "Privacy policy", () -> startActivity(new Intent(this, PrivacyActivity.class)));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(root);
+        setContentView(scroll);
     }
 
     private void addButton(LinearLayout root, String text, Runnable action) {

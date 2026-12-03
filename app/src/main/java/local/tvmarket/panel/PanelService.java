@@ -31,6 +31,7 @@ import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -67,7 +68,8 @@ public class PanelService extends Service {
 
     private final Runnable monitor = new Runnable() {
         @Override public void run() {
-            if (!Settings.canDrawOverlays(PanelService.this) || !SettingsActivity.hasUsageAccess(PanelService.this)) {
+            if (!Settings.canDrawOverlays(PanelService.this) || !SettingsActivity.hasUsageAccess(PanelService.this)
+                    || !SettingsActivity.hasUsageConsent(PanelService.this)) {
                 hide();
                 stopSelf();
                 return;
@@ -102,7 +104,13 @@ public class PanelService extends Service {
         windows = (WindowManager) getSystemService(WINDOW_SERVICE);
         createNotification();
         try (InputStream input = getAssets().open("charts.html")) {
-            html = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
+            }
+            html = new String(output.toByteArray(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             android.util.Log.e("MarketPanel", "Cannot read chart page", e);
             stopSelf();

@@ -9,7 +9,8 @@ public class BootReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())
                 && context.getSharedPreferences("panel", Context.MODE_PRIVATE).getBoolean("enabled", false)
-                && Settings.canDrawOverlays(context) && SettingsActivity.hasUsageAccess(context)) {
+                && Settings.canDrawOverlays(context) && SettingsActivity.hasUsageAccess(context)
+                && SettingsActivity.hasUsageConsent(context)) {
             context.startForegroundService(new Intent(context, PanelService.class));
         }
     }
